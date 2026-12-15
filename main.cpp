@@ -1,161 +1,114 @@
 #include <iostream>
 #include <string>
-#include <vector>
-#include <stdexcept>
 
 using namespace std;
 
-// Matn ko'rinishida kiritilgan qiymatni xavfsiz songa aylantirish
-int sonOqish(string xabar) {
-    cout << xabar;
-    string satr;
-    getline(cin,satr);
-
-    // Agar bo'sh qoldirib Enter bosilsa
-    if (satr.empty()) {
-        throw invalid_argument("Son kiriting!");
-    }
-
-    // Har bir belgi raqam ekanligini tekshiramiz (masalan "12a" bo'lsa xato beradi)
-    int boshlanish = 0;
-    if (satr[0] == '-') boshlanish = 1; // Manfiy son bo'lsa minusni o'tkazamiz
-
-    if (boshlanish == satr.size()) {
-        throw invalid_argument("Son kiriting!");
-    }
-
-    for (int i = boshlanish; i < satr.size(); i++) {
-        if (!isdigit(satr[i])) {
-            throw invalid_argument("Son kiriting!");
-        }
-    }
-
-    return stoi(satr);
-}
-
-// Son kerakli oraliqda (masalan 1 dan 10 gacha) ekanligini tekshirish
-void oraliqniTekshir(int son, int minSon, int maxSon) {
-    if (son < minSon || son > maxSon) {
-        throw out_of_range("Son " + to_string(minSon) + " dan " + to_string(maxSon) + " gacha bo'lishi kerak!");
-    }
-}
-
-// Reyslarni ko'rsatib, foydalanuvchidan reys raqamini olish
-int reysTanlash(vector<string>& reyslar) {
-    cout << "\nReysni tanlang:" << endl;
-    for (int i = 0; i < 3; i++) {
-        cout << i + 1 << ". " << reyslar[i] << endl;
-    }
-
-    int reys = sonOqish("Reys raqami (1-3): ");
-    oraliqniTekshir(reys, 1, 3);
-
-    return reys - 1; // Foydalanuvchi 1 kiritadi, dasturda u 0-indeks
-}
-
-// 1-amal: Joylarni ko'rish
-void joylarniKorish(vector<string>& reyslar, vector<vector<string>>& joylar) {
-    int r = reysTanlash(reyslar);
-
-    cout << "\n--- " << reyslar[r] << " ---" << endl;
-    for (int j = 0; j < 10; j++) {
-        if (joylar[r][j] == "") {
-            cout << "Joy " << j + 1 << ": bo'sh" << endl;
-        } else {
-            cout << "Joy " << j + 1 << ": " << joylar[r][j] << endl;
-        }
-    }
-}
-
-// 2-amal: Joy bron qilish
-void joyBronQilish(vector<string>& reyslar, vector<vector<string>>& joylar) {
-    int r = reysTanlash(reyslar);
-
-    // Avval barcha 10 ta joy band emasligini tekshiramiz
-    int bandSoni = 0;
-    for (int j = 0; j < 10; j++) {
-        if (joylar[r][j] != "") {
-            bandSoni++;
-        }
-    }
-    if (bandSoni == 10) {
-        throw runtime_error("Barcha joylar band!");
-    }
-
-    int joy = sonOqish("Joy raqami (1-10): ");
-    oraliqniTekshir(joy, 1, 10);
-    int j = joy - 1;
-
-    if (joylar[r][j] != "") {
-        throw runtime_error("Bu joy band!");
-    }
-
-    cout << "Yo'lovchi ismi: ";
-    string ism;
-    getline(cin, ism);
-
-    if (ism == "") {
-        throw invalid_argument("Ism bo'sh bo'lishi mumkin emas!");
-    }
-
-    joylar[r][j] = ism;
-    cout << "Joy bron qilindi." << endl;
-}
-
-// 3-amal: Bronni bekor qilish
-void bronniBekorQilish(vector<string>& reyslar, vector<vector<string>>& joylar) {
-    int r = reysTanlash(reyslar);
-
-    int joy = sonOqish("Bekor qilinadigan joy raqami (1-10): ");
-    oraliqniTekshir(joy, 1, 10);
-    int j = joy - 1;
-
-    if (joylar[r][j] == "") {
-        throw runtime_error("Bu joy bron qilinmagan!");
-    }
-
-    joylar[r][j] = ""; // Joyni bo'shatamiz
-    cout << "Bron bekor qilindi." << endl;
-}
-
 int main() {
-    vector<string> reyslar = {
-        "Toshkent - Samarqand",
-        "Toshkent - Buxoro",
-        "Toshkent - Andijon"
+    // Saytdagi yo'nalishlar va narxlar
+    string reyslar[3] = {
+        "Toshkent -> Samarqand (08:00)",
+        "Toshkent -> Buxoro (12:30)",
+        "Toshkent -> Xiva (18:00)"
     };
+    int narxlar[3] = {115000, 155000, 220000};
 
-    // 3 ta reys, har birida 10 tadan bo'sh joy ("")
-    vector<vector<string>> joylar(3, vector<string>(10, ""));
+    // Avtobus saloni (3 ta reys, har birida 51 ta o'rindiq)
+    string joylar[3][51];
+    string telefonlar[3][51];
 
+    // Boshqa yo'lovchilar oldindan band qilgan joylar ("BAND" deb belgilangan)
+    joylar[0][2] = "BAND";
+    joylar[0][3] = "BAND";
+
+    int tanlov;
     while (true) {
-        cout << "\n===============================" << endl;
-        cout << "1. Joylarni ko'rish" << endl;
-        cout << "2. Joy bron qilish" << endl;
-        cout << "3. Bronni bekor qilish" << endl;
-        cout << "0. Chiqish" << endl;
-        cout << "===============================" << endl;
+        cout << "\n=== AVTOBUSTICKET - SAYOHATNI BOSHLANG ===\n";
+        cout << "1. Mavjud reyslarni ko'rish\n";
+        cout << "2. Avtobus salonidan joy band qilish (51 o'rindiq)\n";
+        cout << "3. Mening chiptalarim\n";
+        cout << "0. Chiqish\n";
+        cout << "Tanlov: ";
+        cin >> tanlov;
 
-        try {
-            int tanlov = sonOqish("Tanlovni kiriting (0-3): ");
+        // Harf kiritilganda dastur to'xtab qolmasligi uchun himoya
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Xato: Faqat raqam kiriting!\n";
+            continue;
+        }
 
-            if (tanlov == 0) {
-                cout << "Dastur yakunlandi." << endl;
-                break;
-            } else if (tanlov == 1) {
-                joylarniKorish(reyslar, joylar);
-            } else if (tanlov == 2) {
-                joyBronQilish(reyslar, joylar);
-            } else if (tanlov == 3) {
-                bronniBekorQilish(reyslar, joylar);
-            } else {
-                throw out_of_range("Son 0 dan 3 gacha bo'lishi kerak!");
+        if (tanlov == 0) {
+            cout << "Oq yo'l! Dastur yakunlandi.\n";
+            break;
+        }
+        // 1-BO'LIM: Reyslarni ko'rish
+        else if (tanlov == 1) {
+            cout << "\n--- Mavjud reyslar (2+2 Standart, 51 o'rindiq) ---\n";
+            for (int i = 0; i < 3; i++) {
+                cout << i + 1 << ". " << reyslar[i]
+                     << " | Narxi: " << narxlar[i] << " so'm\n";
             }
-        } catch (const exception& e) {
-            // Har qanday xato shu yerda ushlanadi va dastur to'xtab qolmaydi
-            cout << "Xato: " << e.what() << endl;
+        }
+        // 2-BO'LIM: Joy band qilish
+        else if (tanlov == 2) {
+            int r, joy;
+            cout << "\nReysni tanlang (1-3): ";
+            cin >> r;
+            if (cin.fail() || r < 1 || r > 3) {
+                cin.clear(); cin.ignore(1000, '\n');
+                cout << "Xato reys tanlandi!\n";
+                continue;
+            }
+
+            // 51 ta o'rindiqni ekranga chiqarish
+            cout << "\n--- Avtobus saloni ([X] - band) ---\n";
+            for (int j = 0; j < 51; j++) {
+                if (joylar[r - 1][j] == "") cout << "[" << j + 1 << "] ";
+                else cout << "[X] ";
+
+                if ((j + 1) % 4 == 0) cout << "\n";
+            }
+
+            cout << "\nO'rindiq raqamini tanlang (1-51): ";
+            cin >> joy;
+            if (cin.fail() || joy < 1 || joy > 51 || joylar[r - 1][joy - 1] != "") {
+                cin.clear(); cin.ignore(1000, '\n');
+                cout << "Bu joy band yoki noto'g'ri raqam kiritildi!\n";
+                continue;
+            }
+
+            cin.ignore();
+            cout << "Yo'lovchi ism-familiyasi: ";
+            getline(cin, joylar[r - 1][joy - 1]);
+
+            cout << "Telefon raqami (+998...): ";
+            getline(cin, telefonlar[r - 1][joy - 1]);
+
+            cout << "\n>>> Chipta muvaffaqiyatli band qilindi! <<<\n";
+        }
+        // 3-BO'LIM: Faqat o'zingiz sotib olgan chiptalar
+        else if (tanlov == 3) {
+            bool topildi = false;
+            cout << "\n--- Mening chiptalarim ---\n";
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 51; j++) {
+                    // Bo'sh bo'lmagan va "BAND" bo'lmagan (ya'ni siz olgan) chiptalar
+                    if (joylar[i][j] != "" && joylar[i][j] != "BAND") {
+                        cout << "Reys: " << reyslar[i]
+                             << " | Joy: #" << j + 1
+                             << " | Yo'lovchi: " << joylar[i][j]
+                             << " | Tel: " << telefonlar[i][j]
+                             << " | To'lov: " << narxlar[i] << " so'm\n";
+                        topildi = true;
+                    }
+                }
+            }
+            if (!topildi) cout << "Hozircha chiptalar yo'q.\n";
+        }
+        else {
+            cout << "Noto'g'ri buyruq! 0 dan 3 gacha raqam kiriting.\n";
         }
     }
-
     return 0;
 }
